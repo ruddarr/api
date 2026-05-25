@@ -1,13 +1,10 @@
 const BASE = 'https://api.themoviedb.org/3'
 
-// Encodings Workers can decompress on subrequests (most preferred first).
-const ACCEPT_ENCODINGS = ['br', 'gzip'] as const
-
 export function tmdbHeaders(apiKey: string): Record<string, string> {
 	return {
-		Authorization: `Bearer ${apiKey}`,
-		Accept: 'application/json',
-		'Accept-Encoding': ACCEPT_ENCODINGS.join(', '),
+		'Accept': 'application/json',
+		'Accept-Encoding': ['br', 'gzip'].join(', '),
+		'Authorization': `Bearer ${apiKey}`,
 	}
 }
 
