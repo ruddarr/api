@@ -2,8 +2,9 @@ const BASE = 'https://api.themoviedb.org/3'
 
 export function tmdbHeaders(apiKey: string): Record<string, string> {
 	return {
-		Authorization: `Bearer ${apiKey}`,
-		Accept: 'application/json',
+		'Accept': 'application/json',
+		'Accept-Encoding': ['br', 'gzip'].join(', '),
+		'Authorization': `Bearer ${apiKey}`,
 	}
 }
 
