@@ -1,6 +1,6 @@
 import { withSentry } from './sentry'
 import { buildDiscoveryList } from './build'
-import { nextWindowAfter } from './cache'
+import { currentWindow, nextWindowAfter } from './cache'
 
 import type { MediaType } from './types'
 
@@ -26,8 +26,10 @@ async function handleDiscoveryRequest(request: Request, env: Env, ctx: Execution
 	const rawLanguage = url.searchParams.get('language') ?? 'en-US'
 	const language = /^[a-z]{2,3}(-[a-zA-Z\d]{2,8})*$/.test(rawLanguage) ? rawLanguage : 'en-US'
 
+	const cacheKey = new Request(`${url.origin}/discover/${type}?language=${encodeURIComponent(language)}&window=${encodeURIComponent(currentWindow())}`)
+
 	const cache = caches.default
-	const cached = await cache.match(request)
+	const cached = await cache.match(cacheKey)
 
 	if (cached) {
 		return cached
@@ -47,7 +49,7 @@ async function handleDiscoveryRequest(request: Request, env: Env, ctx: Execution
 		},
 	})
 
-	ctx.waitUntil(cache.put(request, response.clone()))
+	ctx.waitUntil(cache.put(cacheKey, response.clone()))
 
 	return response
 }
