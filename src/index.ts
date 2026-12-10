@@ -18,7 +18,7 @@ export default withSentry({
 		}
 
 		if (path === '/health') {
-			return handleHealthRequest(env)
+			return handleHealthRequest(request, env, ctx)
 		}
 
 		return Response.json({ message: 'Not Found' }, { status: 404 })
@@ -32,15 +32,22 @@ export default withSentry({
 	},
 })
 
-async function handleHealthRequest(env: Env): Promise<Response> {
-	const [movies, series] = await Promise.all([
-		env.STORE.get<DiscoveryList>(discoveryKey('movies', 'en-US'), 'json'),
-		env.STORE.get<DiscoveryList>(discoveryKey('series', 'en-US'), 'json'),
-	])
+async function handleHealthRequest(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+	const cacheKey = new Request(`${new URL(request.url).origin}/health`)
 
-	const checks = {
-		movies: listHealth(movies),
-		series: listHealth(series),
+	const cache = caches.default
+	const cached = await cache.match(cacheKey)
+
+	const checks = cached
+		? await cached.json<HealthChecks>()
+		: await checkHealth(env)
+
+	if (! cached) {
+		ctx.waitUntil(cache.put(cacheKey, Response.json(checks, {
+			headers: {
+				'Cache-Control': 'public, max-age=60',
+			},
+		})))
 	}
 
 	const healthy = checks.movies.healthy && checks.series.healthy
@@ -53,7 +60,30 @@ async function handleHealthRequest(env: Env): Promise<Response> {
 	})
 }
 
-function listHealth(list: DiscoveryList | null) {
+interface ListHealth {
+	healthy: boolean
+	timestamp: string | null
+	items: number
+}
+
+interface HealthChecks {
+	movies: ListHealth
+	series: ListHealth
+}
+
+async function checkHealth(env: Env): Promise<HealthChecks> {
+	const [movies, series] = await Promise.all([
+		env.STORE.get<DiscoveryList>(discoveryKey('movies', 'en-US'), 'json'),
+		env.STORE.get<DiscoveryList>(discoveryKey('series', 'en-US'), 'json'),
+	])
+
+	return {
+		movies: listHealth(movies),
+		series: listHealth(series),
+	}
+}
+
+function listHealth(list: DiscoveryList | null): ListHealth {
 	return {
 		healthy: !! list && list.popular.length > 0 && isRecentWindow(list.timestamp),
 		timestamp: list?.timestamp ?? null,
