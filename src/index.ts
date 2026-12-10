@@ -26,8 +26,6 @@ async function handleDiscoveryRequest(request: Request, env: Env, ctx: Execution
 	const rawLanguage = url.searchParams.get('language') ?? 'en-US'
 	const language = /^[a-z]{2,3}(-[a-zA-Z\d]{2,8})*$/.test(rawLanguage) ? rawLanguage : 'en-US'
 
-	// Key the edge cache on the normalized language and the current window rather than the raw URL,
-	// so a cached response can never be served past its window and locale variants share one entry.
 	const cacheKey = new Request(`${url.origin}/discover/${type}?language=${encodeURIComponent(language)}&window=${encodeURIComponent(currentWindow())}`)
 
 	const cache = caches.default
