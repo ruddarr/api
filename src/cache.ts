@@ -8,6 +8,13 @@ export function currentWindow(): string {
 	return now.toISOString()
 }
 
+export function isRecentWindow(timestamp: string): boolean {
+	const previous = new Date(currentWindow())
+	previous.setUTCHours(previous.getUTCHours() - WINDOW_HOURS)
+
+	return new Date(timestamp) >= previous
+}
+
 export function nextWindowAfter(timestamp: string): Date {
 	const date = new Date(timestamp)
 	date.setUTCHours(date.getUTCHours() + WINDOW_HOURS)

@@ -7,8 +7,12 @@ import { currentWindow } from './cache'
 import type { MediaType, DiscoveryItem, DiscoveryList } from './types'
 import type { DiscoverMovie, DiscoverSeries, TrendingResponse } from './tmdb'
 
+export function discoveryKey(type: MediaType, language: string): string {
+	return `discover:${type}:${language}`
+}
+
 export async function buildDiscoveryList(env: Env, type: MediaType, language: string): Promise<DiscoveryList | null> {
-	const liveKey = `discover:${type}:${language}`
+	const liveKey = discoveryKey(type, language)
 	const live = await env.STORE.get<DiscoveryList>(liveKey, 'json')
 
 	if (live && live.timestamp === currentWindow()) {
